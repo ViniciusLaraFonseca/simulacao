@@ -1,0 +1,27 @@
+{
+    "id": "4234C225",
+    "path": "C:/Users/vlara/OneDrive/Estatistica UFMG/Mestrado/Pesquisa/Simulacao/main/main/run_w_unif_T_100_A_75_parallel.R",
+    "project_path": "run_w_unif_T_100_A_75_parallel.R",
+    "type": "r_source",
+    "hash": "208456182",
+    "contents": "",
+    "dirty": false,
+    "created": 1772652344316.0,
+    "source_on_save": false,
+    "relative_order": 17,
+    "properties": {
+        "tempName": "Untitled1",
+        "source_window_id": "",
+        "Source": "Source",
+        "cursorPosition": "842,53",
+        "scrollLine": "835"
+    },
+    "folds": "",
+    "lastKnownWriteTime": 1772656786,
+    "encoding": "UTF-8",
+    "collab_server": "",
+    "source_window": "",
+    "last_content_update": 1772656786945,
+    "read_only": false,
+    "read_only_alternatives": []
+}
