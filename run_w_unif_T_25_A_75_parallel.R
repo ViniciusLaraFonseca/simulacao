@@ -1,6 +1,6 @@
 # ==============================================================================
-# run_fixed_w_unif_T_25_A_75_parallel.R
-# Executa três modelos em paralelo com w fixo (0.9, 0.85, 0.99) usando dados ICAR
+# run_w_unif_T_25_A_75_parallel.R
+# Executa dois modelos em paralelo com w fixo (0.9, 0.7) usando dados ICAR
 # ==============================================================================
 
 rm(list = ls())
@@ -222,7 +222,20 @@ run_fixed_w <- function(w_fixed, output_dir) {
   conf$removeSampler("gamma")
   conf$addSampler(target = c("gamma"), type = "AF_slice")
   conf$printSamplers()
-  conf$addMonitors(c("beta", "gamma", "lambda", "s", "tau_s", "logLik_Y"))
+  # 1. Definir apenas as regiões de interesse para não explodir a memória
+  regions_interest <- c(1, 8, 15, 19, 22, 31, 34, 40, 46, 55, 65, 75)
+  
+  # 2. Criar os nomes específicos dos lambdas ("lambda[1, 1]", "lambda[1, 2]", etc.)
+  lambda_monitors <- character()
+  for(r in regions_interest) {
+    for(t in 1:n_times) {
+      lambda_monitors <- c(lambda_monitors, paste0("lambda[", r, ", ", t, "]"))
+    }
+  }
+  
+  # 3. Adicionar aos monitores do NIMBLE (Removemos o 'lambda' global e inserimos o específico)
+  conf$addMonitors(c("beta", "gamma", "s", "tau_s", "logLik_Y"))
+  conf$addMonitors(lambda_monitors)
   
   # Construir e compilar MCMC
   Rmcmc <- buildMCMC(conf)
@@ -235,7 +248,7 @@ run_fixed_w <- function(w_fixed, output_dir) {
   
   cat("Rodando MCMC (", niter, " iterações, ", nchains, " cadeias)...\n")
   samples <- runMCMC(Cmcmc,
-                     niter = niter,
+                     niter = niter,,thin=10,
                      nburnin = nburnin,
                      nchains = nchains,
                      inits = inits_list_nimble,   # usa duas listas de inits
@@ -250,7 +263,7 @@ run_fixed_w <- function(w_fixed, output_dir) {
   samples_mat <- as.matrix(samples)
   
   # ==========================================================
-  # 4. PÓS-PROCESSAMENTO ROBUSTO
+  # 4. PÓS-PROCESSAMENTO ROBUSTO (OTIMIZADO)
   # ==========================================================
   
   library(coda)
@@ -263,6 +276,7 @@ run_fixed_w <- function(w_fixed, output_dir) {
   # ==========================================================
   # Criar mcmc.list corretamente
   # ==========================================================
+  
   mcmc_list_full <- mcmc.list(lapply(1:nchains, function(chain)
     as.mcmc(samples[[chain]])
   ))
@@ -270,9 +284,10 @@ run_fixed_w <- function(w_fixed, output_dir) {
   # ==========================================================
   # Função de métricas HPD
   # ==========================================================
+  
   compute_metrics <- function(samples_vec, true_value) {
     
-    if(var(samples_vec) < 1e-12) {
+    if(var(samples_vec) < 1e-12){
       return(data.frame(
         Mean = mean(samples_vec),
         SD   = sd(samples_vec),
@@ -302,204 +317,237 @@ run_fixed_w <- function(w_fixed, output_dir) {
   }
   
   # ==========================================================
-  # Função robusta para Gelman
+  # Gelman robusto
   # ==========================================================
-  safe_gelman <- function(mcmc_obj) {
+  
+  safe_gelman <- function(mcmc_obj){
     tryCatch({
       gelman.diag(mcmc_obj, autoburnin = FALSE)$psrf[,1]
-    }, error = function(e) {
+    }, error = function(e){
       rep(NA, nvar(mcmc_obj))
     })
   }
   
   # ==========================================================
-  # Parâmetros estruturais (únicos com Rhat)
+  # Parâmetros estruturais
   # ==========================================================
-  beta_names  <- paste0("beta[", 1:p, "]")
-  gamma_names <- paste0("gamma[", 1:K, "]")
+  
+  beta_names  <- paste0("beta[",1:p,"]")
+  gamma_names <- paste0("gamma[",1:K,"]")
+  
   params_struct <- c(beta_names, gamma_names, "tau_s")
   
   # ==========================================================
   # 4.1 Beta
   # ==========================================================
-  beta_metrics <- do.call(rbind, lapply(1:p, function(j) {
-    compute_metrics(samples_mat[, beta_names[j]], beta_true[j])
+  
+  beta_metrics <- do.call(rbind,lapply(1:p,function(j){
+    compute_metrics(samples_mat[,beta_names[j]],beta_true[j])
   }))
   
-  beta_metrics <- cbind(Parameter = beta_names, beta_metrics)
+  beta_metrics <- cbind(Parameter=beta_names,beta_metrics)
   
-  beta_metrics$ESS  <- effectiveSize(mcmc_list_full[, beta_names])
-  beta_metrics$Rhat <- safe_gelman(mcmc_list_full[, beta_names])
+  beta_metrics$ESS  <- effectiveSize(mcmc_list_full[,beta_names])
+  beta_metrics$Rhat <- safe_gelman(mcmc_list_full[,beta_names])
   
-  write_csv(beta_metrics, file.path(scenario_dir, "beta_metrics.csv"))
+  write_csv(beta_metrics,file.path(scenario_dir,"beta_metrics.csv"))
   
   # ==========================================================
   # 4.2 Gamma
   # ==========================================================
-  gamma_metrics <- do.call(rbind, lapply(1:K, function(k) {
-    compute_metrics(samples_mat[, gamma_names[k]], gamma_true[k])
+  
+  gamma_metrics <- do.call(rbind,lapply(1:K,function(k){
+    compute_metrics(samples_mat[,gamma_names[k]],gamma_true[k])
   }))
   
-  gamma_metrics <- cbind(Parameter = gamma_names, gamma_metrics)
+  gamma_metrics <- cbind(Parameter=gamma_names,gamma_metrics)
   
-  gamma_metrics$ESS  <- effectiveSize(mcmc_list_full[, gamma_names])
-  gamma_metrics$Rhat <- safe_gelman(mcmc_list_full[, gamma_names])
+  gamma_metrics$ESS  <- effectiveSize(mcmc_list_full[,gamma_names])
+  gamma_metrics$Rhat <- safe_gelman(mcmc_list_full[,gamma_names])
   
-  write_csv(gamma_metrics, file.path(scenario_dir, "gamma_metrics.csv"))
+  write_csv(gamma_metrics,file.path(scenario_dir,"gamma_metrics.csv"))
   
   # ==========================================================
-  # 4.3 Efeito espacial s (SEM Rhat)
+  # 4.3 s espacial
   # ==========================================================
-  s_names <- paste0("s[", 1:n_regions, "]")
   
-  s_metrics <- do.call(rbind, lapply(1:n_regions, function(i) {
-    compute_metrics(samples_mat[, s_names[i]], s_true[i])
+  s_names <- paste0("s[",1:n_regions,"]")
+  
+  s_metrics <- do.call(rbind,lapply(1:n_regions,function(i){
+    compute_metrics(samples_mat[,s_names[i]],s_true[i])
   }))
   
-  s_metrics <- cbind(Region = 1:n_regions, s_metrics)
+  s_metrics <- cbind(Region=1:n_regions,s_metrics)
   
-  s_metrics$ESS  <- effectiveSize(mcmc_list_full[, s_names])
+  s_metrics$ESS  <- effectiveSize(mcmc_list_full[,s_names])
   s_metrics$Rhat <- NA
   
-  ESS_s_mean <- mean(s_metrics$ESS, na.rm = TRUE)
-  corr_s     <- cor(s_true, s_metrics$Mean)
+  ESS_s_mean <- mean(s_metrics$ESS,na.rm=TRUE)
+  corr_s <- cor(s_true,s_metrics$Mean)
   
-  write_csv(s_metrics, file.path(scenario_dir, "s_metrics.csv"))
+  write_csv(s_metrics,file.path(scenario_dir,"s_metrics.csv"))
   
   # ==========================================================
   # 4.4 tau_s
   # ==========================================================
-  tau_metrics <- compute_metrics(samples_mat[, "tau_s"], tau_s_true)
-  tau_metrics <- cbind(Parameter = "tau_s", tau_metrics)
   
-  tau_metrics$ESS  <- effectiveSize(mcmc_list_full[, "tau_s"])
-  tau_metrics$Rhat <- safe_gelman(mcmc_list_full[, "tau_s"])
+  tau_metrics <- compute_metrics(samples_mat[,"tau_s"],tau_s_true)
   
-  write_csv(tau_metrics, file.path(scenario_dir, "tau_metrics.csv"))
+  tau_metrics <- cbind(Parameter="tau_s",tau_metrics)
+  
+  tau_metrics$ESS  <- effectiveSize(mcmc_list_full[,"tau_s"])
+  tau_metrics$Rhat <- safe_gelman(mcmc_list_full[,"tau_s"])
+  
+  write_csv(tau_metrics,file.path(scenario_dir,"tau_metrics.csv"))
   
   # ==========================================================
-  # 4.5 Lambda (SEM Rhat)
-  # ==========================================================
-  lambda_names <- grep("^lambda\\[", colnames(samples_mat), value = TRUE)
-  
-  ESS_lambda_mean <- mean(effectiveSize(mcmc_list_full[, lambda_names]),
-                          na.rm = TRUE)
-  # ==========================================================
-  # 4.6 THETA (salvar para consolidação posterior)
+  # 4.5 Lambda (vetorizado)
   # ==========================================================
   
-  regions_interest <- c(1, 8, 15, 19, 22, 31, 34, 40, 46, 55, 65, 75)
+  lambda_names <- lambda_monitors
+  lambda_mat <- samples_mat[,lambda_names,drop=FALSE]
   
-  lambda_cols <- grep("^lambda\\[", colnames(samples_mat), value = TRUE)
-  beta_cols   <- grep("^beta\\[", colnames(samples_mat), value = TRUE)
+  idx <- str_match(lambda_names,"lambda\\[(\\d+),\\s*(\\d+)\\]")
   
-  theta_summary <- data.frame()
+  regions <- as.numeric(idx[,2])
+  times   <- as.numeric(idx[,3])
   
-  for(nm_lambda in lambda_cols){
+  lambda_means <- colMeans(lambda_mat)
+  
+  lambda_hpd <- t(apply(lambda_mat,2,function(x){
+    HPDinterval(as.mcmc(x))[1,]
+  }))
+  
+  lambda_true_vec <- mapply(function(i,t) lambda_true[i,t],regions,times)
+  
+  lambda_summary <- data.frame(
+    Region=regions,
+    Time=times,
+    True=lambda_true_vec,
+    Mean=lambda_means,
+    Lower=lambda_hpd[,1],
+    Upper=lambda_hpd[,2]
+  )
+  
+  write_csv(lambda_summary,file.path(scenario_dir,"lambda_selected.csv"))
+  
+  ESS_lambda_mean <- mean(effectiveSize(mcmc_list_full[,lambda_names]),na.rm=TRUE)
+  
+  # ==========================================================
+  # 4.6 THETA (vetorizado)
+  # ==========================================================
+  
+  beta_cols  <- grep("^beta\\[",colnames(samples_mat),value=TRUE)
+  beta_draws <- samples_mat[,beta_cols,drop=FALSE]
+  
+  n_iter <- nrow(samples_mat)
+  n_lambda <- length(lambda_names)
+  
+  theta_mat <- matrix(NA,n_iter,n_lambda)
+  theta_true <- numeric(n_lambda)
+  
+  for(j in seq_len(n_lambda)){
     
-    idx <- stringr::str_match(nm_lambda, "lambda\\[(\\d+),\\s*(\\d+)\\]")
-    i <- as.numeric(idx[2])
-    t <- as.numeric(idx[3])
+    i <- regions[j]
+    t <- times[j]
     
-    if(i %in% regions_interest && t <= n_times){
-      
-      lambda_draws <- samples_mat[, nm_lambda]
-      beta_draws   <- samples_mat[, beta_cols, drop = FALSE]
-      
-      x_it <- data_nimble$x[i, t, ]
-      lin_pred <- as.vector(beta_draws %*% x_it)
-      
-      theta_draws <- lambda_draws * exp(lin_pred)
-      
-      hpd   <- coda::HPDinterval(coda::as.mcmc(theta_draws))
-      media <- mean(theta_draws)
-      
-      theta_true_val <- lambda_true[i, t] *
-        exp(sum(x_it * beta_true))
-      
-      theta_summary <- rbind(theta_summary,
-                             data.frame(
-                               Region = i,
-                               Time   = t,
-                               True   = theta_true_val,
-                               Mean   = media,
-                               Lower  = hpd[1],
-                               Upper  = hpd[2],
-                               w_fit  = w_fixed
-                             ))
-    }
+    x_it <- data_nimble$x[i,t,]
+    
+    lin_pred <- beta_draws %*% x_it
+    
+    theta_mat[,j] <- lambda_mat[,j]*exp(lin_pred)
+    
+    theta_true[j] <- lambda_true[i,t]*exp(sum(x_it*beta_true))
   }
   
-  write_csv(theta_summary,
-            file.path(scenario_dir, "theta_selected.csv"))
-  # ==========================================================
-  # 4.7 WAIC + LPML (estável numericamente)
-  # ==========================================================
-  loglik_names <- grep("logLik_Y", colnames(samples_mat), value = TRUE)
+  theta_mean <- colMeans(theta_mat)
   
-  if(length(loglik_names) > 0) {
+  theta_hpd <- t(apply(theta_mat,2,function(x){
+    HPDinterval(as.mcmc(x))[1,]
+  }))
+  
+  theta_summary <- data.frame(
+    Region=regions,
+    Time=times,
+    True=theta_true,
+    Mean=theta_mean,
+    Lower=theta_hpd[,1],
+    Upper=theta_hpd[,2],
+    w_fit=w_fixed
+  )
+  
+  write_csv(theta_summary,file.path(scenario_dir,"theta_selected.csv"))
+  
+  # ==========================================================
+  # 4.7 WAIC + LPML
+  # ==========================================================
+  
+  loglik_names <- grep("logLik_Y",colnames(samples_mat),value=TRUE)
+  
+  if(length(loglik_names)>0){
     
-    loglik_mat <- samples_mat[, loglik_names, drop = FALSE]
+    loglik_mat <- samples_mat[,loglik_names,drop=FALSE]
     
-    # log-sum-exp estável
-    lppd <- sum(apply(loglik_mat, 2, function(x) {
+    lppd <- sum(apply(loglik_mat,2,function(x){
       m <- max(x)
-      m + log(mean(exp(x - m)))
+      m + log(mean(exp(x-m)))
     }))
     
-    p_waic <- sum(apply(loglik_mat, 2, var))
-    waic   <- -2 * (lppd - p_waic)
+    p_waic <- sum(apply(loglik_mat,2,var))
     
-    CPO_inv <- apply(loglik_mat, 2, function(x) {
+    waic <- -2*(lppd-p_waic)
+    
+    CPO_inv <- apply(loglik_mat,2,function(x){
       mean(exp(-x))
     })
     
-    LPML <- sum(log(1 / CPO_inv))
+    LPML <- sum(log(1/CPO_inv))
     
     write_csv(
-      data.frame(WAIC = waic,
-                 LPML = LPML,
-                 lppd = lppd,
-                 pWAIC = p_waic),
-      file.path(scenario_dir, "criteria.csv")
+      data.frame(WAIC=waic,LPML=LPML,lppd=lppd,pWAIC=p_waic),
+      file.path(scenario_dir,"criteria.csv")
     )
     
-  } else {
+  }else{
+    
     waic <- NA
     LPML <- NA
+    
   }
   
   # ==========================================================
-  # 4.8 Diagnósticos globais (APENAS estruturais)
+  # 4.8 Diagnósticos globais
   # ==========================================================
-  ESS_struct  <- effectiveSize(mcmc_list_full[, params_struct])
-  Rhat_struct <- safe_gelman(mcmc_list_full[, params_struct])
   
-  ESS_global_min  <- min(ESS_struct, na.rm = TRUE)
-  Rhat_global_max <- max(Rhat_struct, na.rm = TRUE)
+  ESS_struct <- effectiveSize(mcmc_list_full[,params_struct])
+  Rhat_struct <- safe_gelman(mcmc_list_full[,params_struct])
+  
+  ESS_global_min <- min(ESS_struct,na.rm=TRUE)
+  Rhat_global_max <- max(Rhat_struct,na.rm=TRUE)
   
   # ==========================================================
-  # 4.9 Retorno final
+  # 4.9 Resultado final
   # ==========================================================
-  result_df = data.frame(
-    w = w_fixed,
-    WAIC = waic,
-    LPML = LPML,
-    Corr_s = corr_s,
-    MSE_beta = mean(beta_metrics$MSE),
-    MSE_gamma = mean(gamma_metrics$MSE),
-    MSE_s = mean(s_metrics$MSE),
-    Coverage_beta = mean(beta_metrics$Coverage, na.rm = TRUE),
-    Coverage_gamma = mean(gamma_metrics$Coverage, na.rm = TRUE),
-    Coverage_s = mean(s_metrics$Coverage, na.rm = TRUE),
-    Coverage_tau = tau_metrics$Coverage,
-    ESS_beta_min = min(beta_metrics$ESS, na.rm = TRUE),
-    ESS_gamma_min = min(gamma_metrics$ESS, na.rm = TRUE),
-    ESS_tau = tau_metrics$ESS,
-    ESS_s_mean = ESS_s_mean,
-    ESS_lambda_mean = ESS_lambda_mean,
-    ESS_global_min = ESS_global_min,
-    Rhat_max = Rhat_global_max
+  
+  result_df <- data.frame(
+    w=w_fixed,
+    WAIC=waic,
+    LPML=LPML,
+    Corr_s=corr_s,
+    MSE_beta=mean(beta_metrics$MSE),
+    MSE_gamma=mean(gamma_metrics$MSE),
+    MSE_s=mean(s_metrics$MSE),
+    Coverage_beta=mean(beta_metrics$Coverage,na.rm=TRUE),
+    Coverage_gamma=mean(gamma_metrics$Coverage,na.rm=TRUE),
+    Coverage_s=mean(s_metrics$Coverage,na.rm=TRUE),
+    Coverage_tau=tau_metrics$Coverage,
+    ESS_beta_min=min(beta_metrics$ESS,na.rm=TRUE),
+    ESS_gamma_min=min(gamma_metrics$ESS,na.rm=TRUE),
+    ESS_tau=tau_metrics$ESS,
+    ESS_s_mean=ESS_s_mean,
+    ESS_lambda_mean=ESS_lambda_mean,
+    ESS_global_min=ESS_global_min,
+    Rhat_max=Rhat_global_max
   )
   #gráficos
   df_beta <- data.frame(
@@ -542,8 +590,7 @@ run_fixed_w <- function(w_fixed, output_dir) {
   
   ggsave(file.path(scenario_dir, "s_scatter.png"),
          p_s_scatter, width = 6, height = 6)
-  regions_interest <- c(1, 8, 15, 19, 22, 31, 34, 40, 46, 55, 65, 75)
-  
+  lambda_names <- grep("^lambda\\[", colnames(samples_mat), value = TRUE)
   lambda_summary <- data.frame()
   
   for(nm in lambda_names) {
@@ -551,27 +598,24 @@ run_fixed_w <- function(w_fixed, output_dir) {
     idx <- stringr::str_match(nm, "lambda\\[(\\d+),\\s*(\\d+)\\]")
     i <- as.numeric(idx[2])
     t <- as.numeric(idx[3])
-    
     if(i %in% regions_interest) {
-      
-      mcmc_obj <- as.mcmc(samples_mat[, nm])
-      hpd <- HPDinterval(mcmc_obj)
-      
-      lambda_summary <- rbind(lambda_summary,
-                              data.frame(
-                                Region = i,
-                                Time   = t,
-                                True   = lambda_true[i, t],
-                                Mean   = mean(samples_mat[, nm]),
-                                Lower  = hpd[1],
-                                Upper  = hpd[2]
-                              )
-      )
-    }
-  }
+    # Novamente, IF removido.
+    mcmc_obj <- as.mcmc(samples_mat[, nm])
+    hpd <- HPDinterval(mcmc_obj)
+    
+    lambda_summary <- rbind(lambda_summary,
+                            data.frame(
+                              Region = i,
+                              Time   = t,
+                              True   = lambda_true[i, t],
+                              Mean   = mean(samples_mat[, nm]),
+                              Lower  = hpd[1],
+                              Upper  = hpd[2]
+                            )
+    )
+  }}
   
-  write_csv(lambda_summary,
-            file.path(scenario_dir, "lambda_selected.csv"))
+  write_csv(lambda_summary, file.path(scenario_dir, "lambda_selected.csv"))
   
   p_lambda <- ggplot(lambda_summary, aes(x = Time)) +
     geom_ribbon(aes(ymin = Lower, ymax = Upper),
@@ -617,7 +661,6 @@ run_fixed_w <- function(w_fixed, output_dir) {
   return(result_df)  
 }
 
-
 # ---------------------------
 # 5. Execução paralela dos três cenários
 # ---------------------------
@@ -626,7 +669,7 @@ n_cores <- min(length(w_values), parallel::detectCores() - 1)
 if(n_cores < 1) n_cores <- 1
 
 cat("\n=== Iniciando cluster com", n_cores, "núcleos ===\n")
-output_dir <- "C:/Users/vlara/OneDrive/Estatistica UFMG/Mestrado/Pesquisa/Simulacao/main/resultados_fixed_w_unif_T_25_A_75"
+output_dir <- "C:/Users/vlara/OneDrive/Estatistica UFMG/Mestrado/Pesquisa/Simulacao/main/resultados_w_unif_T_25_A_75"
 dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
 cl <- makeCluster(n_cores)
 

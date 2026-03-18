@@ -1,0 +1,472 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\documentclass[
+]{article}
+\usepackage{xcolor}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{5}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{graphicx}
+\makeatletter
+\newsavebox\pandoc@box
+\newcommand*\pandocbounded[1]{% scales image to fit in text height/width
+  \sbox\pandoc@box{#1}%
+  \Gscale@div\@tempa{\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}%
+  \Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}%
+  \ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi% select the smaller of both
+  \ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}%
+  \else\usebox{\pandoc@box}%
+  \fi%
+}
+% Set default figure placement to htbp
+\def\fps@figure{htbp}
+\makeatother
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{caption}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{wrapfig}
+\usepackage{colortbl}
+\usepackage{pdflscape}
+\usepackage{tabu}
+\usepackage{threeparttable}
+\usepackage{threeparttablex}
+\usepackage[normalem]{ulem}
+\usepackage{makecell}
+\usepackage{xcolor}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+\hypersetup{
+  pdftitle={Estudo de Simulação - Modelo Bayesiano Espaço-Estados},
+  pdfauthor={Vinicius Fonseca},
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\title{Estudo de Simulação - Modelo Bayesiano Espaço-Estados}
+\author{Vinicius Fonseca}
+\date{}
+
+\begin{document}
+\maketitle
+
+{
+\setcounter{tocdepth}{2}
+\tableofcontents
+}
+\#Introdução Este relatório apresenta os resultados consolidados do
+estudo de simulação do modelo Bayesiano espaço-estados com estrutura
+espacial e parâmetro ( w ) fixado no ajuste. A simulação foi expandida
+para contemplar diferentes escalas geográficas e temporais.
+
+São avaliados:
+
+Qualidade inferencial dos parâmetros estáticos Robustez sob diferentes
+esquemas de geração (w = 0.7 e Uniforme) e dimensões de dados (T=25,
+T=100, A=75, A=510) Critérios de informação (WAIC e LPML) Eficiência das
+cadeias MCMC
+
+\section{Resultados Inferenciais - Parâmetros
+Estáticos}\label{resultados-inferenciais---paruxe2metros-estuxe1ticos}
+
+\begin{longtable}[t]{llrrrrrrrr}
+\caption{\label{tab:unnamed-chunk-2}Desempenho inferencial dos parâmetros $\beta$}\\
+\toprule
+parametro & w\_gen & T\_gen & A\_gen & w\_inf & bias & mse & ess & coverage & rhat\\
+\midrule
+\cellcolor{gray!10}{beta[1]} & \cellcolor{gray!10}{0.7} & \cellcolor{gray!10}{25} & \cellcolor{gray!10}{75} & \cellcolor{gray!10}{0.70} & \cellcolor{gray!10}{0.0233} & \cellcolor{gray!10}{0.0010} & \cellcolor{gray!10}{1854.646} & \cellcolor{gray!10}{1} & \cellcolor{gray!10}{1.0027}\\
+\cmidrule{1-10}\pagebreak[0]
+beta[1] & 0.7 & 25 & 75 & 0.90 & 0.0229 & 0.0010 & 1866.588 & 1 & 1.0005\\
+\cmidrule{1-10}\pagebreak[0]
+\cellcolor{gray!10}{beta[1]} & \cellcolor{gray!10}{0.7} & \cellcolor{gray!10}{25} & \cellcolor{gray!10}{75} & \cellcolor{gray!10}{0.99} & \cellcolor{gray!10}{0.0238} & \cellcolor{gray!10}{0.0010} & \cellcolor{gray!10}{1656.017} & \cellcolor{gray!10}{1} & \cellcolor{gray!10}{1.0021}\\
+\cmidrule{1-10}\pagebreak[0]
+beta[1] & 0.7 & 25 & 510 & 0.70 & -0.0130 & 0.0002 & 1555.064 & 1 & 0.9999\\
+\cmidrule{1-10}\pagebreak[0]
+\cellcolor{gray!10}{beta[1]} & \cellcolor{gray!10}{0.7} & \cellcolor{gray!10}{25} & \cellcolor{gray!10}{510} & \cellcolor{gray!10}{0.90} & \cellcolor{gray!10}{-0.0132} & \cellcolor{gray!10}{0.0002} & \cellcolor{gray!10}{1477.679} & \cellcolor{gray!10}{1} & \cellcolor{gray!10}{0.9999}\\
+\cmidrule{1-10}\pagebreak[0]
+beta[1] & 0.7 & 25 & 510 & 0.99 & -0.0128 & 0.0002 & 1949.801 & 1 & 1.0002\\
+\cmidrule{1-10}\pagebreak[0]
+\cellcolor{gray!10}{beta[1]} & \cellcolor{gray!10}{0.7} & \cellcolor{gray!10}{100} & \cellcolor{gray!10}{75} & \cellcolor{gray!10}{0.70} & \cellcolor{gray!10}{-0.0083} & \cellcolor{gray!10}{0.0002} & \cellcolor{gray!10}{2022.622} & \cellcolor{gray!10}{1} & \cellcolor{gray!10}{1.0000}\\
+\cmidrule{1-10}\pagebreak[0]
+beta[1] & 0.7 & 100 & 75 & 0.90 & -0.0082 & 0.0002 & 1870.843 & 1 & 1.0016\\
+\cmidrule{1-10}\pagebreak[0]
+\cellcolor{gray!10}{beta[1]} & \cellcolor{gray!10}{0.7} & \cellcolor{gray!10}{100} & \cellcolor{gray!10}{510} & \cellcolor{gray!10}{0.70} & \cellcolor{gray!10}{-0.0010} & \cellcolor{gray!10}{0.0000} & \cellcolor{gray!10}{1927.480} & \cellcolor{gray!10}{1} & \cellcolor{gray!10}{1.0002}\\
+\cmidrule{1-10}\pagebreak[0]
+beta[1] & 0.7 & 100 & 510 & 0.90 & -0.0008 & 0.0000 & 1794.790 & 1 & 0.9998\\
+\cmidrule{1-10}\pagebreak[0]
+\cellcolor{gray!10}{beta[1]} & \cellcolor{gray!10}{Uniforme} & \cellcolor{gray!10}{25} & \cellcolor{gray!10}{75} & \cellcolor{gray!10}{0.70} & \cellcolor{gray!10}{-0.0116} & \cellcolor{gray!10}{0.0004} & \cellcolor{gray!10}{1317.800} & \cellcolor{gray!10}{1} & \cellcolor{gray!10}{0.9997}\\
+\cmidrule{1-10}\pagebreak[0]
+beta[1] & Uniforme & 25 & 75 & 0.90 & -0.0112 & 0.0004 & 1301.877 & 1 & 0.9998\\
+\cmidrule{1-10}\pagebreak[0]
+\cellcolor{gray!10}{beta[1]} & \cellcolor{gray!10}{Uniforme} & \cellcolor{gray!10}{25} & \cellcolor{gray!10}{75} & \cellcolor{gray!10}{0.99} & \cellcolor{gray!10}{-0.0120} & \cellcolor{gray!10}{0.0004} & \cellcolor{gray!10}{1752.154} & \cellcolor{gray!10}{1} & \cellcolor{gray!10}{1.0065}\\
+\cmidrule{1-10}\pagebreak[0]
+beta[1] & Uniforme & 25 & 510 & 0.70 & 0.0013 & 0.0001 & 1855.877 & 1 & 1.0000\\
+\cmidrule{1-10}\pagebreak[0]
+\cellcolor{gray!10}{beta[1]} & \cellcolor{gray!10}{Uniforme} & \cellcolor{gray!10}{25} & \cellcolor{gray!10}{510} & \cellcolor{gray!10}{0.90} & \cellcolor{gray!10}{0.0012} & \cellcolor{gray!10}{0.0001} & \cellcolor{gray!10}{1704.215} & \cellcolor{gray!10}{1} & \cellcolor{gray!10}{0.9998}\\
+\cmidrule{1-10}\pagebreak[0]
+beta[1] & Uniforme & 100 & 75 & 0.70 & -0.0119 & 0.0002 & 1592.330 & 1 & 1.0015\\
+\cmidrule{1-10}\pagebreak[0]
+\cellcolor{gray!10}{beta[1]} & \cellcolor{gray!10}{Uniforme} & \cellcolor{gray!10}{100} & \cellcolor{gray!10}{75} & \cellcolor{gray!10}{0.90} & \cellcolor{gray!10}{-0.0117} & \cellcolor{gray!10}{0.0002} & \cellcolor{gray!10}{1420.874} & \cellcolor{gray!10}{1} & \cellcolor{gray!10}{1.0023}\\
+\cmidrule{1-10}\pagebreak[0]
+beta[1] & Uniforme & 100 & 510 & 0.70 & -0.0071 & 0.0001 & 1676.592 & 0 & 0.9999\\
+\cmidrule{1-10}\pagebreak[0]
+\cellcolor{gray!10}{beta[1]} & \cellcolor{gray!10}{Uniforme} & \cellcolor{gray!10}{100} & \cellcolor{gray!10}{510} & \cellcolor{gray!10}{0.90} & \cellcolor{gray!10}{-0.0071} & \cellcolor{gray!10}{0.0001} & \cellcolor{gray!10}{2216.619} & \cellcolor{gray!10}{0} & \cellcolor{gray!10}{1.0003}\\
+\cmidrule{1-10}\pagebreak[0]
+beta[2] & 0.7 & 25 & 75 & 0.70 & 0.0440 & 0.0023 & 2038.468 & 0 & 1.0002\\
+\cmidrule{1-10}\pagebreak[0]
+\cellcolor{gray!10}{beta[2]} & \cellcolor{gray!10}{0.7} & \cellcolor{gray!10}{25} & \cellcolor{gray!10}{75} & \cellcolor{gray!10}{0.90} & \cellcolor{gray!10}{0.0445} & \cellcolor{gray!10}{0.0024} & \cellcolor{gray!10}{2096.276} & \cellcolor{gray!10}{0} & \cellcolor{gray!10}{1.0004}\\
+\cmidrule{1-10}\pagebreak[0]
+beta[2] & 0.7 & 25 & 75 & 0.99 & 0.0436 & 0.0023 & 1922.058 & 0 & 1.0001\\
+\cmidrule{1-10}\pagebreak[0]
+\cellcolor{gray!10}{beta[2]} & \cellcolor{gray!10}{0.7} & \cellcolor{gray!10}{25} & \cellcolor{gray!10}{510} & \cellcolor{gray!10}{0.70} & \cellcolor{gray!10}{-0.0023} & \cellcolor{gray!10}{0.0001} & \cellcolor{gray!10}{1600.062} & \cellcolor{gray!10}{1} & \cellcolor{gray!10}{1.0002}\\
+\cmidrule{1-10}\pagebreak[0]
+beta[2] & 0.7 & 25 & 510 & 0.90 & -0.0022 & 0.0001 & 1648.763 & 1 & 0.9999\\
+\cmidrule{1-10}\pagebreak[0]
+\cellcolor{gray!10}{beta[2]} & \cellcolor{gray!10}{0.7} & \cellcolor{gray!10}{25} & \cellcolor{gray!10}{510} & \cellcolor{gray!10}{0.99} & \cellcolor{gray!10}{-0.0025} & \cellcolor{gray!10}{0.0001} & \cellcolor{gray!10}{1825.784} & \cellcolor{gray!10}{1} & \cellcolor{gray!10}{1.0017}\\
+\cmidrule{1-10}\pagebreak[0]
+beta[2] & 0.7 & 100 & 75 & 0.70 & -0.0277 & 0.0009 & 2140.467 & 0 & 1.0004\\
+\cmidrule{1-10}\pagebreak[0]
+\cellcolor{gray!10}{beta[2]} & \cellcolor{gray!10}{0.7} & \cellcolor{gray!10}{100} & \cellcolor{gray!10}{75} & \cellcolor{gray!10}{0.90} & \cellcolor{gray!10}{-0.0279} & \cellcolor{gray!10}{0.0009} & \cellcolor{gray!10}{2051.182} & \cellcolor{gray!10}{0} & \cellcolor{gray!10}{1.0008}\\
+\cmidrule{1-10}\pagebreak[0]
+beta[2] & 0.7 & 100 & 510 & 0.70 & -0.0099 & 0.0001 & 2110.985 & 0 & 0.9999\\
+\cmidrule{1-10}\pagebreak[0]
+\cellcolor{gray!10}{beta[2]} & \cellcolor{gray!10}{0.7} & \cellcolor{gray!10}{100} & \cellcolor{gray!10}{510} & \cellcolor{gray!10}{0.90} & \cellcolor{gray!10}{-0.0100} & \cellcolor{gray!10}{0.0001} & \cellcolor{gray!10}{1860.551} & \cellcolor{gray!10}{0} & \cellcolor{gray!10}{1.0003}\\
+\cmidrule{1-10}\pagebreak[0]
+beta[2] & Uniforme & 25 & 75 & 0.70 & 0.0204 & 0.0007 & 1451.178 & 1 & 1.0011\\
+\cmidrule{1-10}\pagebreak[0]
+\cellcolor{gray!10}{beta[2]} & \cellcolor{gray!10}{Uniforme} & \cellcolor{gray!10}{25} & \cellcolor{gray!10}{75} & \cellcolor{gray!10}{0.90} & \cellcolor{gray!10}{0.0202} & \cellcolor{gray!10}{0.0007} & \cellcolor{gray!10}{1472.499} & \cellcolor{gray!10}{1} & \cellcolor{gray!10}{1.0027}\\
+\cmidrule{1-10}\pagebreak[0]
+beta[2] & Uniforme & 25 & 75 & 0.99 & 0.0215 & 0.0007 & 1410.156 & 1 & 1.0016\\
+\cmidrule{1-10}\pagebreak[0]
+\cellcolor{gray!10}{beta[2]} & \cellcolor{gray!10}{Uniforme} & \cellcolor{gray!10}{25} & \cellcolor{gray!10}{510} & \cellcolor{gray!10}{0.70} & \cellcolor{gray!10}{0.0184} & \cellcolor{gray!10}{0.0004} & \cellcolor{gray!10}{1545.829} & \cellcolor{gray!10}{0} & \cellcolor{gray!10}{1.0024}\\
+\cmidrule{1-10}\pagebreak[0]
+beta[2] & Uniforme & 25 & 510 & 0.90 & 0.0181 & 0.0004 & 1726.696 & 0 & 1.0032\\
+\cmidrule{1-10}\pagebreak[0]
+\cellcolor{gray!10}{beta[2]} & \cellcolor{gray!10}{Uniforme} & \cellcolor{gray!10}{100} & \cellcolor{gray!10}{75} & \cellcolor{gray!10}{0.70} & \cellcolor{gray!10}{-0.0054} & \cellcolor{gray!10}{0.0001} & \cellcolor{gray!10}{1682.423} & \cellcolor{gray!10}{1} & \cellcolor{gray!10}{1.0015}\\
+\cmidrule{1-10}\pagebreak[0]
+beta[2] & Uniforme & 100 & 75 & 0.90 & -0.0051 & 0.0001 & 1702.656 & 1 & 1.0010\\
+\cmidrule{1-10}\pagebreak[0]
+\cellcolor{gray!10}{beta[2]} & \cellcolor{gray!10}{Uniforme} & \cellcolor{gray!10}{100} & \cellcolor{gray!10}{510} & \cellcolor{gray!10}{0.70} & \cellcolor{gray!10}{-0.0018} & \cellcolor{gray!10}{0.0000} & \cellcolor{gray!10}{1870.652} & \cellcolor{gray!10}{1} & \cellcolor{gray!10}{0.9999}\\
+\cmidrule{1-10}\pagebreak[0]
+beta[2] & Uniforme & 100 & 510 & 0.90 & -0.0019 & 0.0000 & 2025.789 & 1 & 0.9999\\
+\cmidrule{1-10}\pagebreak[0]
+\cellcolor{gray!10}{beta[3]} & \cellcolor{gray!10}{0.7} & \cellcolor{gray!10}{25} & \cellcolor{gray!10}{75} & \cellcolor{gray!10}{0.70} & \cellcolor{gray!10}{-0.0054} & \cellcolor{gray!10}{0.0004} & \cellcolor{gray!10}{2807.660} & \cellcolor{gray!10}{1} & \cellcolor{gray!10}{1.0017}\\
+\cmidrule{1-10}\pagebreak[0]
+beta[3] & 0.7 & 25 & 75 & 0.90 & -0.0054 & 0.0004 & 2964.705 & 1 & 1.0012\\
+\cmidrule{1-10}\pagebreak[0]
+\cellcolor{gray!10}{beta[3]} & \cellcolor{gray!10}{0.7} & \cellcolor{gray!10}{25} & \cellcolor{gray!10}{75} & \cellcolor{gray!10}{0.99} & \cellcolor{gray!10}{-0.0056} & \cellcolor{gray!10}{0.0004} & \cellcolor{gray!10}{2985.451} & \cellcolor{gray!10}{1} & \cellcolor{gray!10}{1.0011}\\
+\cmidrule{1-10}\pagebreak[0]
+beta[3] & 0.7 & 25 & 510 & 0.70 & -0.0033 & 0.0001 & 2303.493 & 1 & 0.9997\\
+\cmidrule{1-10}\pagebreak[0]
+\cellcolor{gray!10}{beta[3]} & \cellcolor{gray!10}{0.7} & \cellcolor{gray!10}{25} & \cellcolor{gray!10}{510} & \cellcolor{gray!10}{0.90} & \cellcolor{gray!10}{-0.0036} & \cellcolor{gray!10}{0.0001} & \cellcolor{gray!10}{2427.376} & \cellcolor{gray!10}{1} & \cellcolor{gray!10}{0.9999}\\
+\cmidrule{1-10}\pagebreak[0]
+beta[3] & 0.7 & 25 & 510 & 0.99 & -0.0037 & 0.0001 & 3821.595 & 1 & 1.0012\\
+\cmidrule{1-10}\pagebreak[0]
+\cellcolor{gray!10}{beta[3]} & \cellcolor{gray!10}{0.7} & \cellcolor{gray!10}{100} & \cellcolor{gray!10}{75} & \cellcolor{gray!10}{0.70} & \cellcolor{gray!10}{-0.0183} & \cellcolor{gray!10}{0.0004} & \cellcolor{gray!10}{2849.628} & \cellcolor{gray!10}{0} & \cellcolor{gray!10}{1.0014}\\
+\cmidrule{1-10}\pagebreak[0]
+beta[3] & 0.7 & 100 & 75 & 0.90 & -0.0184 & 0.0004 & 2418.956 & 1 & 1.0003\\
+\cmidrule{1-10}\pagebreak[0]
+\cellcolor{gray!10}{beta[3]} & \cellcolor{gray!10}{0.7} & \cellcolor{gray!10}{100} & \cellcolor{gray!10}{510} & \cellcolor{gray!10}{0.70} & \cellcolor{gray!10}{0.0026} & \cellcolor{gray!10}{0.0000} & \cellcolor{gray!10}{2608.226} & \cellcolor{gray!10}{1} & \cellcolor{gray!10}{0.9999}\\
+\cmidrule{1-10}\pagebreak[0]
+beta[3] & 0.7 & 100 & 510 & 0.90 & 0.0028 & 0.0000 & 2433.860 & 1 & 0.9999\\
+\cmidrule{1-10}\pagebreak[0]
+\cellcolor{gray!10}{beta[3]} & \cellcolor{gray!10}{Uniforme} & \cellcolor{gray!10}{25} & \cellcolor{gray!10}{75} & \cellcolor{gray!10}{0.70} & \cellcolor{gray!10}{0.0226} & \cellcolor{gray!10}{0.0008} & \cellcolor{gray!10}{2109.760} & \cellcolor{gray!10}{1} & \cellcolor{gray!10}{1.0040}\\
+\cmidrule{1-10}\pagebreak[0]
+beta[3] & Uniforme & 25 & 75 & 0.90 & 0.0218 & 0.0007 & 2168.077 & 1 & 0.9997\\
+\cmidrule{1-10}\pagebreak[0]
+\cellcolor{gray!10}{beta[3]} & \cellcolor{gray!10}{Uniforme} & \cellcolor{gray!10}{25} & \cellcolor{gray!10}{75} & \cellcolor{gray!10}{0.99} & \cellcolor{gray!10}{0.0234} & \cellcolor{gray!10}{0.0008} & \cellcolor{gray!10}{2114.843} & \cellcolor{gray!10}{1} & \cellcolor{gray!10}{1.0009}\\
+\cmidrule{1-10}\pagebreak[0]
+beta[3] & Uniforme & 25 & 510 & 0.70 & 0.0110 & 0.0002 & 2741.075 & 1 & 0.9997\\
+\cmidrule{1-10}\pagebreak[0]
+\cellcolor{gray!10}{beta[3]} & \cellcolor{gray!10}{Uniforme} & \cellcolor{gray!10}{25} & \cellcolor{gray!10}{510} & \cellcolor{gray!10}{0.90} & \cellcolor{gray!10}{0.0110} & \cellcolor{gray!10}{0.0002} & \cellcolor{gray!10}{2363.369} & \cellcolor{gray!10}{1} & \cellcolor{gray!10}{0.9997}\\
+\cmidrule{1-10}\pagebreak[0]
+beta[3] & Uniforme & 100 & 75 & 0.70 & 0.0021 & 0.0001 & 2128.461 & 1 & 1.0007\\
+\cmidrule{1-10}\pagebreak[0]
+\cellcolor{gray!10}{beta[3]} & \cellcolor{gray!10}{Uniforme} & \cellcolor{gray!10}{100} & \cellcolor{gray!10}{75} & \cellcolor{gray!10}{0.90} & \cellcolor{gray!10}{0.0018} & \cellcolor{gray!10}{0.0001} & \cellcolor{gray!10}{2158.094} & \cellcolor{gray!10}{1} & \cellcolor{gray!10}{1.0003}\\
+\cmidrule{1-10}\pagebreak[0]
+beta[3] & Uniforme & 100 & 510 & 0.70 & -0.0024 & 0.0000 & 2377.866 & 1 & 1.0021\\
+\cmidrule{1-10}\pagebreak[0]
+\cellcolor{gray!10}{beta[3]} & \cellcolor{gray!10}{Uniforme} & \cellcolor{gray!10}{100} & \cellcolor{gray!10}{510} & \cellcolor{gray!10}{0.90} & \cellcolor{gray!10}{-0.0026} & \cellcolor{gray!10}{0.0000} & \cellcolor{gray!10}{2338.245} & \cellcolor{gray!10}{1} & \cellcolor{gray!10}{1.0005}\\
+\bottomrule
+\end{longtable}
+
+\begin{longtable}[t]{lrrrrrrrr}
+\caption{\label{tab:unnamed-chunk-4}Desempenho inferencial do parâmetro espacial $\tau_s$}\\
+\toprule
+w\_gen & T\_gen & A\_gen & w\_inf & bias & mse & ess & coverage & rhat\\
+\midrule
+\cellcolor{gray!10}{0.7} & \cellcolor{gray!10}{25} & \cellcolor{gray!10}{75} & \cellcolor{gray!10}{0.70} & \cellcolor{gray!10}{-4.7428} & \cellcolor{gray!10}{22.5185} & \cellcolor{gray!10}{121.5283} & \cellcolor{gray!10}{0} & \cellcolor{gray!10}{1.0148}\\
+\cmidrule{1-9}\pagebreak[0]
+0.7 & 25 & 75 & 0.90 & -4.7046 & 22.1944 & 79.2239 & 0 & 1.0960\\
+\cmidrule{1-9}\pagebreak[0]
+\cellcolor{gray!10}{0.7} & \cellcolor{gray!10}{25} & \cellcolor{gray!10}{75} & \cellcolor{gray!10}{0.99} & \cellcolor{gray!10}{-4.6747} & \cellcolor{gray!10}{21.9147} & \cellcolor{gray!10}{102.2877} & \cellcolor{gray!10}{0} & \cellcolor{gray!10}{1.0081}\\
+\cmidrule{1-9}\pagebreak[0]
+0.7 & 25 & 510 & 0.70 & -4.4547 & 19.9379 & 28.7012 & 0 & 1.3963\\
+\cmidrule{1-9}\pagebreak[0]
+\cellcolor{gray!10}{0.7} & \cellcolor{gray!10}{25} & \cellcolor{gray!10}{510} & \cellcolor{gray!10}{0.90} & \cellcolor{gray!10}{-4.5627} & \cellcolor{gray!10}{20.8444} & \cellcolor{gray!10}{38.9309} & \cellcolor{gray!10}{0} & \cellcolor{gray!10}{1.0162}\\
+\cmidrule{1-9}\pagebreak[0]
+0.7 & 25 & 510 & 0.99 & -4.5728 & 20.9302 & 59.2540 & 0 & 1.0675\\
+\cmidrule{1-9}\pagebreak[0]
+\cellcolor{gray!10}{0.7} & \cellcolor{gray!10}{100} & \cellcolor{gray!10}{75} & \cellcolor{gray!10}{0.70} & \cellcolor{gray!10}{-4.9643} & \cellcolor{gray!10}{24.6449} & \cellcolor{gray!10}{102.1741} & \cellcolor{gray!10}{0} & \cellcolor{gray!10}{1.0242}\\
+\cmidrule{1-9}\pagebreak[0]
+0.7 & 100 & 75 & 0.90 & -4.9675 & 24.6765 & 101.8195 & 0 & 1.0989\\
+\cmidrule{1-9}\pagebreak[0]
+\cellcolor{gray!10}{0.7} & \cellcolor{gray!10}{100} & \cellcolor{gray!10}{510} & \cellcolor{gray!10}{0.70} & \cellcolor{gray!10}{-4.7049} & \cellcolor{gray!10}{22.1463} & \cellcolor{gray!10}{21.6296} & \cellcolor{gray!10}{0} & \cellcolor{gray!10}{1.0708}\\
+\cmidrule{1-9}\pagebreak[0]
+0.7 & 100 & 510 & 0.90 & -4.7653 & 22.7145 & 19.1853 & 0 & 1.1055\\
+\cmidrule{1-9}\pagebreak[0]
+\cellcolor{gray!10}{Uniforme} & \cellcolor{gray!10}{25} & \cellcolor{gray!10}{75} & \cellcolor{gray!10}{0.70} & \cellcolor{gray!10}{7.7730} & \cellcolor{gray!10}{853.8535} & \cellcolor{gray!10}{43.1599} & \cellcolor{gray!10}{1} & \cellcolor{gray!10}{1.3187}\\
+\cmidrule{1-9}\pagebreak[0]
+Uniforme & 25 & 75 & 0.90 & 4.8301 & 336.2022 & 55.6270 & 1 & 1.0608\\
+\cmidrule{1-9}\pagebreak[0]
+\cellcolor{gray!10}{Uniforme} & \cellcolor{gray!10}{25} & \cellcolor{gray!10}{75} & \cellcolor{gray!10}{0.99} & \cellcolor{gray!10}{41.2230} & \cellcolor{gray!10}{19059.2057} & \cellcolor{gray!10}{26.3216} & \cellcolor{gray!10}{1} & \cellcolor{gray!10}{1.3412}\\
+\cmidrule{1-9}\pagebreak[0]
+Uniforme & 25 & 510 & 0.70 & -1.7067 & 8.3232 & 18.4047 & 1 & 1.1736\\
+\cmidrule{1-9}\pagebreak[0]
+\cellcolor{gray!10}{Uniforme} & \cellcolor{gray!10}{25} & \cellcolor{gray!10}{510} & \cellcolor{gray!10}{0.90} & \cellcolor{gray!10}{-2.5093} & \cellcolor{gray!10}{7.9617} & \cellcolor{gray!10}{40.0403} & \cellcolor{gray!10}{1} & \cellcolor{gray!10}{1.4159}\\
+\cmidrule{1-9}\pagebreak[0]
+Uniforme & 100 & 75 & 0.70 & 110.2390 & 132616.4218 & 65.8310 & 1 & 1.3806\\
+\cmidrule{1-9}\pagebreak[0]
+\cellcolor{gray!10}{Uniforme} & \cellcolor{gray!10}{100} & \cellcolor{gray!10}{75} & \cellcolor{gray!10}{0.90} & \cellcolor{gray!10}{209.0035} & \cellcolor{gray!10}{431605.7670} & \cellcolor{gray!10}{31.0360} & \cellcolor{gray!10}{1} & \cellcolor{gray!10}{1.1819}\\
+\cmidrule{1-9}\pagebreak[0]
+Uniforme & 100 & 510 & 0.70 & 0.0692 & 8.1402 & 15.0429 & 1 & 1.4706\\
+\cmidrule{1-9}\pagebreak[0]
+\cellcolor{gray!10}{Uniforme} & \cellcolor{gray!10}{100} & \cellcolor{gray!10}{510} & \cellcolor{gray!10}{0.90} & \cellcolor{gray!10}{105.1148} & \cellcolor{gray!10}{57144.8225} & \cellcolor{gray!10}{21.0227} & \cellcolor{gray!10}{1} & \cellcolor{gray!10}{1.7512}\\
+\bottomrule
+\end{longtable}
+
+\section{Critérios de
+Informação}\label{crituxe9rios-de-informauxe7uxe3o}
+
+\begin{longtable}[t]{lrrrrr}
+\caption{\label{tab:unnamed-chunk-5}Critérios de informação (WAIC e LPML)}\\
+\toprule
+w\_gen & T\_gen & A\_gen & w\_inf & waic & lpml\\
+\midrule
+\cellcolor{gray!10}{0.7} & \cellcolor{gray!10}{25} & \cellcolor{gray!10}{75} & \cellcolor{gray!10}{0.70} & \cellcolor{gray!10}{2981.985} & \cellcolor{gray!10}{-1510.727}\\
+\cmidrule{1-6}\pagebreak[0]
+0.7 & 25 & 75 & 0.90 & 2982.887 & -1510.897\\
+\cmidrule{1-6}\pagebreak[0]
+\cellcolor{gray!10}{0.7} & \cellcolor{gray!10}{25} & \cellcolor{gray!10}{75} & \cellcolor{gray!10}{0.99} & \cellcolor{gray!10}{2981.004} & \cellcolor{gray!10}{-1508.555}\\
+\cmidrule{1-6}\pagebreak[0]
+0.7 & 25 & 510 & 0.70 & 22373.640 & -11296.546\\
+\cmidrule{1-6}\pagebreak[0]
+\cellcolor{gray!10}{0.7} & \cellcolor{gray!10}{25} & \cellcolor{gray!10}{510} & \cellcolor{gray!10}{0.90} & \cellcolor{gray!10}{22373.773} & \cellcolor{gray!10}{-11300.711}\\
+\cmidrule{1-6}\pagebreak[0]
+0.7 & 25 & 510 & 0.99 & 22376.922 & -11317.933\\
+\cmidrule{1-6}\pagebreak[0]
+\cellcolor{gray!10}{0.7} & \cellcolor{gray!10}{100} & \cellcolor{gray!10}{75} & \cellcolor{gray!10}{0.70} & \cellcolor{gray!10}{7962.023} & \cellcolor{gray!10}{-4001.519}\\
+\cmidrule{1-6}\pagebreak[0]
+0.7 & 100 & 75 & 0.90 & 7963.686 & -4005.080\\
+\cmidrule{1-6}\pagebreak[0]
+\cellcolor{gray!10}{0.7} & \cellcolor{gray!10}{100} & \cellcolor{gray!10}{510} & \cellcolor{gray!10}{0.70} & \cellcolor{gray!10}{63142.320} & \cellcolor{gray!10}{-31760.541}\\
+\cmidrule{1-6}\pagebreak[0]
+0.7 & 100 & 510 & 0.90 & 63140.674 & -31754.389\\
+\cmidrule{1-6}\pagebreak[0]
+\cellcolor{gray!10}{Uniforme} & \cellcolor{gray!10}{25} & \cellcolor{gray!10}{75} & \cellcolor{gray!10}{0.70} & \cellcolor{gray!10}{3841.861} & \cellcolor{gray!10}{-1934.867}\\
+\cmidrule{1-6}\pagebreak[0]
+Uniforme & 25 & 75 & 0.90 & 3843.487 & -1938.880\\
+\cmidrule{1-6}\pagebreak[0]
+\cellcolor{gray!10}{Uniforme} & \cellcolor{gray!10}{25} & \cellcolor{gray!10}{75} & \cellcolor{gray!10}{0.99} & \cellcolor{gray!10}{3842.388} & \cellcolor{gray!10}{-1936.723}\\
+\cmidrule{1-6}\pagebreak[0]
+Uniforme & 25 & 510 & 0.70 & 24292.478 & -12232.316\\
+\cmidrule{1-6}\pagebreak[0]
+\cellcolor{gray!10}{Uniforme} & \cellcolor{gray!10}{25} & \cellcolor{gray!10}{510} & \cellcolor{gray!10}{0.90} & \cellcolor{gray!10}{24294.651} & \cellcolor{gray!10}{-12235.590}\\
+\cmidrule{1-6}\pagebreak[0]
+Uniforme & 100 & 75 & 0.70 & 13011.627 & -6525.720\\
+\cmidrule{1-6}\pagebreak[0]
+\cellcolor{gray!10}{Uniforme} & \cellcolor{gray!10}{100} & \cellcolor{gray!10}{75} & \cellcolor{gray!10}{0.90} & \cellcolor{gray!10}{13011.506} & \cellcolor{gray!10}{-6526.704}\\
+\cmidrule{1-6}\pagebreak[0]
+Uniforme & 100 & 510 & 0.70 & 84573.189 & -42437.223\\
+\cmidrule{1-6}\pagebreak[0]
+\cellcolor{gray!10}{Uniforme} & \cellcolor{gray!10}{100} & \cellcolor{gray!10}{510} & \cellcolor{gray!10}{0.90} & \cellcolor{gray!10}{84581.043} & \cellcolor{gray!10}{-42435.169}\\
+\bottomrule
+\end{longtable}
+
+\section{Painéis Comparativos
+Consolidados}\label{painuxe9is-comparativos-consolidados}
+
+A seguir são apresentados os gráficos das trajetórias estimadas para
+\(\lambda\) e \(\theta\) de acordo com os 8 cenários executados no
+processo de simulação, considerando variadas combinações de dimensão de
+tempo (T) e áreas (A).
+
+\subsection{Cenário 1 - Geração (w = 0.7; T = 100; A =
+510)}\label{cenuxe1rio-1---gerauxe7uxe3o-w-0.7-t-100-a-510}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\linewidth]{C:/Users/vlara/OneDrive/Estatistica UFMG/Mestrado/Pesquisa/Simulacao/main/resultados_fixed_w_0_7_T_100_A_510/lambda_comparativo.png}
+\end{minipage}
+\hfill
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\linewidth]{C:/Users/vlara/OneDrive/Estatistica UFMG/Mestrado/Pesquisa/Simulacao/main/resultados_fixed_w_0_7_T_100_A_510/theta_comparativo.png}
+\end{minipage}
+\end{figure}
+
+\subsection{Cenário 2 - Geração (w = 0.7; T = 100; A =
+75)}\label{cenuxe1rio-2---gerauxe7uxe3o-w-0.7-t-100-a-75}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\linewidth]{C:/Users/vlara/OneDrive/Estatistica UFMG/Mestrado/Pesquisa/Simulacao/main/resultados_fixed_w_0_7_T_100_A_75/lambda_comparativo.png}
+\end{minipage}
+\hfill
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\linewidth]{C:/Users/vlara/OneDrive/Estatistica UFMG/Mestrado/Pesquisa/Simulacao/main/resultados_fixed_w_0_7_T_100_A_75/theta_comparativo.png}
+\end{minipage}
+\end{figure}
+
+\subsection{Cenário 3 - Geração (w = 0.7; T = 25; A =
+510)}\label{cenuxe1rio-3---gerauxe7uxe3o-w-0.7-t-25-a-510}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\linewidth]{C:/Users/vlara/OneDrive/Estatistica UFMG/Mestrado/Pesquisa/Simulacao/main/resultados_fixed_w_0_7_T_25_A_510/lambda_comparativo.png}
+\end{minipage}
+\hfill
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\linewidth]{C:/Users/vlara/OneDrive/Estatistica UFMG/Mestrado/Pesquisa/Simulacao/main/resultados_fixed_w_0_7_T_25_A_510/theta_comparativo.png}
+\end{minipage}
+\end{figure}
+
+\subsection{Cenário 4 - Geração (w = 0.7; T = 25; A =
+75)}\label{cenuxe1rio-4---gerauxe7uxe3o-w-0.7-t-25-a-75}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\linewidth]{C:/Users/vlara/OneDrive/Estatistica UFMG/Mestrado/Pesquisa/Simulacao/main/resultados_fixed_w_0_7_T_25_A_75/lambda_comparativo.png}
+\end{minipage}
+\hfill
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\linewidth]{C:/Users/vlara/OneDrive/Estatistica UFMG/Mestrado/Pesquisa/Simulacao/main/resultados_fixed_w_0_7_T_25_A_75/theta_comparativo.png}
+\end{minipage}
+\end{figure}
+
+\subsection{Cenário 5 - Geração (w = Uniforme; T = 100; A =
+510)}\label{cenuxe1rio-5---gerauxe7uxe3o-w-uniforme-t-100-a-510}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\linewidth]{C:/Users/vlara/OneDrive/Estatistica UFMG/Mestrado/Pesquisa/Simulacao/main/resultados_fixed_w_unif_T_100_A_510/lambda_comparativo.png}
+\end{minipage}
+\hfill
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\linewidth]{C:/Users/vlara/OneDrive/Estatistica UFMG/Mestrado/Pesquisa/Simulacao/main/resultados_fixed_w_unif_T_100_A_510/theta_comparativo.png}
+\end{minipage}
+\end{figure}
+
+\subsection{Cenário 6 - Geração (w = Uniforme; T = 100; A =
+75)}\label{cenuxe1rio-6---gerauxe7uxe3o-w-uniforme-t-100-a-75}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\linewidth]{C:/Users/vlara/OneDrive/Estatistica UFMG/Mestrado/Pesquisa/Simulacao/main/resultados_fixed_w_unif_T_100_A_75/lambda_comparativo.png}
+\end{minipage}
+\hfill
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\linewidth]{C:/Users/vlara/OneDrive/Estatistica UFMG/Mestrado/Pesquisa/Simulacao/main/resultados_fixed_w_unif_T_100_A_75/theta_comparativo.png}
+\end{minipage}
+\end{figure}
+
+\subsection{Cenário 7 - Geração (w = Uniforme; T = 25; A =
+510)}\label{cenuxe1rio-7---gerauxe7uxe3o-w-uniforme-t-25-a-510}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\linewidth]{C:/Users/vlara/OneDrive/Estatistica UFMG/Mestrado/Pesquisa/Simulacao/main/resultados_fixed_w_unif_T_25_A_510/lambda_comparativo.png}
+\end{minipage}
+\hfill
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\linewidth]{C:/Users/vlara/OneDrive/Estatistica UFMG/Mestrado/Pesquisa/Simulacao/main/resultados_fixed_w_unif_T_25_A_510/theta_comparativo.png}
+\end{minipage}
+\end{figure}
+
+\subsection{Cenário 8 - Geração (w = Uniforme; T = 25; A =
+75)}\label{cenuxe1rio-8---gerauxe7uxe3o-w-uniforme-t-25-a-75}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\linewidth]{C:/Users/vlara/OneDrive/Estatistica UFMG/Mestrado/Pesquisa/Simulacao/main/resultados_fixed_w_unif_T_25_A_75/lambda_comparativo.png}
+\end{minipage}
+\hfill
+\begin{minipage}{0.48\textwidth}
+\centering
+\includegraphics[width=\linewidth]{C:/Users/vlara/OneDrive/Estatistica UFMG/Mestrado/Pesquisa/Simulacao/main/resultados_fixed_w_unif_T_25_A_75/theta_comparativo.png}
+\end{minipage}
+\end{figure}
+
+\section{Conclusão}\label{conclusuxe3o}
+
+Os resultados indicam:
+
+Estabilidade inferencial sob diferentes valores de ( w ) ao longo de
+diferentes janelas temporais e escalas espaciais. Cobertura compatível
+com o nível nominal. ESS adequado e ( \(\hat{R} \approx 1\) ). Critérios
+de informação consistentes entre especificações, ajudando na seleção
+apropriada de malhas e tamanhos amostrais no design experimental. O
+modelo apresenta comportamento robusto mesmo sob especificação incorreta
+do parâmetro estrutural em variadas densidades geográficas e extensão
+temporal.
+
+\end{document}

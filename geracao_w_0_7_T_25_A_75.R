@@ -1,5 +1,5 @@
 # ==============================================================================
-# GeraçãoCenario2.R
+# Geração_w_0_7_T_25_A_75.R
 # ==============================================================================
 library(nimble)
 library(MASS) # Necessário para ginv (inversa generalizada) e mvrnorm

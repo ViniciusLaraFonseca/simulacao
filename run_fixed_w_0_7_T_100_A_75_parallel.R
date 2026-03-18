@@ -98,7 +98,8 @@ run_fixed_w <- function(w_fixed, output_dir) {
   library(dplyr)
   library(ggplot2)
   library(readr)
-  
+  library(stringr)
+  library(purrr)
   # --- Definição do amostrador FFBS (com s[i] incluso) ---
   ffbs_sampler_Lambda_it <- nimbleFunction(
     contains = sampler_BASE,
@@ -222,7 +223,18 @@ run_fixed_w <- function(w_fixed, output_dir) {
   conf$removeSampler("gamma")
   conf$addSampler(target = c("gamma"), type = "AF_slice")
   conf$printSamplers()
-  conf$addMonitors(c("beta", "gamma", "lambda", "s", "tau_s", "logLik_Y"))
+  # 1. Definir apenas as regiões de interesse para não explodir a memória
+  regions_interest <- c(1, 8, 15, 19, 22, 31, 34, 40, 46, 55, 65, 75)
+  lambda_monitors <- character()
+  for(r in regions_interest){
+    for(t in 1:n_times){
+      lambda_monitors <- c(lambda_monitors,
+                           paste0("lambda[", r, ", ", t, "]"))
+    }
+  }
+  
+  conf$addMonitors(c("beta", "gamma", "s", "tau_s", "logLik_Y"))
+  conf$addMonitors(lambda_monitors)
   
   # Construir e compilar MCMC
   Rmcmc <- buildMCMC(conf)
@@ -235,7 +247,7 @@ run_fixed_w <- function(w_fixed, output_dir) {
   
   cat("Rodando MCMC (", niter, " iterações, ", nchains, " cadeias)...\n")
   samples <- runMCMC(Cmcmc,
-                     niter = niter,
+                     niter = niter,thin = 10,
                      nburnin = nburnin,
                      nchains = nchains,
                      inits = inits_list_nimble,   # usa duas listas de inits
@@ -380,7 +392,7 @@ run_fixed_w <- function(w_fixed, output_dir) {
   # ==========================================================
   # 4.5 Lambda (SEM Rhat)
   # ==========================================================
-  lambda_names <- grep("^lambda\\[", colnames(samples_mat), value = TRUE)
+  lambda_names <- lambda_monitors
   
   ESS_lambda_mean <- mean(effectiveSize(mcmc_list_full[, lambda_names]),
                           na.rm = TRUE)
@@ -388,10 +400,15 @@ run_fixed_w <- function(w_fixed, output_dir) {
   # 4.6 THETA (salvar para consolidação posterior)
   # ==========================================================
   
-  regions_interest <- c(1, 8, 15, 19, 22, 31, 34, 40, 46, 55, 65, 75)
+  lambda_cols <- lambda_monitors
+  # ==========================================================
+  # 4.6 THETA (salvar para consolidação posterior)
+  # ==========================================================
   
-  lambda_cols <- grep("^lambda\\[", colnames(samples_mat), value = TRUE)
-  beta_cols   <- grep("^beta\\[", colnames(samples_mat), value = TRUE)
+  lambda_cols <- lambda_monitors
+  
+  beta_cols  <- grep("^beta\\[", colnames(samples_mat), value = TRUE)
+  beta_draws <- samples_mat[, beta_cols, drop = FALSE]
   
   theta_summary <- data.frame()
   
@@ -401,33 +418,31 @@ run_fixed_w <- function(w_fixed, output_dir) {
     i <- as.numeric(idx[2])
     t <- as.numeric(idx[3])
     
-    if(i %in% regions_interest && t <= n_times){
-      
-      lambda_draws <- samples_mat[, nm_lambda]
-      beta_draws   <- samples_mat[, beta_cols, drop = FALSE]
-      
-      x_it <- data_nimble$x[i, t, ]
-      lin_pred <- as.vector(beta_draws %*% x_it)
-      
-      theta_draws <- lambda_draws * exp(lin_pred)
-      
-      hpd   <- coda::HPDinterval(coda::as.mcmc(theta_draws))
-      media <- mean(theta_draws)
-      
-      theta_true_val <- lambda_true[i, t] *
-        exp(sum(x_it * beta_true))
-      
-      theta_summary <- rbind(theta_summary,
-                             data.frame(
-                               Region = i,
-                               Time   = t,
-                               True   = theta_true_val,
-                               Mean   = media,
-                               Lower  = hpd[1],
-                               Upper  = hpd[2],
-                               w_fit  = w_fixed
-                             ))
-    }
+    lambda_draws <- samples_mat[, nm_lambda]
+    
+    x_it <- data_nimble$x[i, t, ]
+    
+    lin_pred <- as.vector(beta_draws %*% x_it)
+    
+    theta_draws <- lambda_draws * exp(lin_pred)
+    
+    hpd   <- coda::HPDinterval(coda::as.mcmc(theta_draws))
+    media <- mean(theta_draws)
+    
+    theta_true_val <- lambda_true[i, t] * exp(sum(x_it * beta_true))
+    
+    theta_summary <- rbind(
+      theta_summary,
+      data.frame(
+        Region = i,
+        Time   = t,
+        True   = theta_true_val,
+        Mean   = media,
+        Lower  = hpd[1],
+        Upper  = hpd[2],
+        w_fit  = w_fixed
+      )
+    )
   }
   
   write_csv(theta_summary,
@@ -542,34 +557,43 @@ run_fixed_w <- function(w_fixed, output_dir) {
   
   ggsave(file.path(scenario_dir, "s_scatter.png"),
          p_s_scatter, width = 6, height = 6)
-  regions_interest <- c(1, 8, 15, 19, 22, 31, 34, 40, 46, 55, 65, 75)
+  
+  lambda_names <- lambda_monitors
+  
+  idx <- stringr::str_match(lambda_names, "lambda\\[(\\d+),\\s*(\\d+)\\]")
+  
+  regions <- as.numeric(idx[,2])
+  times   <- as.numeric(idx[,3])
+  
+  means <- colMeans(samples_mat[, lambda_names])
+  
+  hpd <- t(apply(samples_mat[, lambda_names], 2, function(x){
+    HPDinterval(as.mcmc(x))[1, ]
+  }))
   
   lambda_summary <- data.frame()
   
-  for(nm in lambda_names) {
+  for(nm in lambda_names){
     
-    idx <- stringr::str_match(nm, "lambda\\[(\\d+),\\s*(\\d+)\\]")
+    idx <- stringr::str_match(nm,"lambda\\[(\\d+),\\s*(\\d+)\\]")
     i <- as.numeric(idx[2])
     t <- as.numeric(idx[3])
     
-    if(i %in% regions_interest) {
-      
-      mcmc_obj <- as.mcmc(samples_mat[, nm])
-      hpd <- HPDinterval(mcmc_obj)
-      
-      lambda_summary <- rbind(lambda_summary,
-                              data.frame(
-                                Region = i,
-                                Time   = t,
-                                True   = lambda_true[i, t],
-                                Mean   = mean(samples_mat[, nm]),
-                                Lower  = hpd[1],
-                                Upper  = hpd[2]
-                              )
+    mcmc_obj <- as.mcmc(samples_mat[, nm])
+    hpd <- HPDinterval(mcmc_obj)
+    
+    lambda_summary <- rbind(
+      lambda_summary,
+      data.frame(
+        Region = i,
+        Time   = t,
+        True   = lambda_true[i,t],
+        Mean   = mean(samples_mat[, nm]),
+        Lower  = hpd[1],
+        Upper  = hpd[2]
       )
-    }
+    )
   }
-  
   write_csv(lambda_summary,
             file.path(scenario_dir, "lambda_selected.csv"))
   
@@ -621,7 +645,7 @@ run_fixed_w <- function(w_fixed, output_dir) {
 # ---------------------------
 # 5. Execução paralela dos três cenários
 # ---------------------------
-w_values <- c(0.7, 0.9, 0.99)
+w_values <- c(0.7, 0.9)
 n_cores <- min(length(w_values), parallel::detectCores() - 1)
 if(n_cores < 1) n_cores <- 1
 

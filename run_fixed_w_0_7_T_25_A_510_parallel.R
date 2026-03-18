@@ -238,16 +238,14 @@ run_fixed_w <- function(w_fixed, output_dir) {
                      niter = niter,
                      nburnin = nburnin,
                      nchains = nchains,
-                     inits = inits_list_nimble,   # usa duas listas de inits
+                     thin = 10,                   # <- Mantemos o thin para economizar RAM
+                     inits = inits_list_nimble,
                      samplesAsCodaMCMC = TRUE,
                      summary = FALSE,
                      WAIC = FALSE)
   
   # Salvar amostras
   saveRDS(samples, file = file.path(scenario_dir, "samples.rds"))
-  
-  # Converter para matriz (todas as cadeias)
-  samples_mat <- as.matrix(samples)
   
   # ==========================================================
   # 4. PÓS-PROCESSAMENTO ROBUSTO
@@ -258,14 +256,20 @@ run_fixed_w <- function(w_fixed, output_dir) {
   library(readr)
   library(stringr)
   
-  samples_mat <- as.matrix(samples)
-  
   # ==========================================================
-  # Criar mcmc.list corretamente
+  # Criar mcmc.list corretamente (ANTES de apagar o samples)
   # ==========================================================
   mcmc_list_full <- mcmc.list(lapply(1:nchains, function(chain)
     as.mcmc(samples[[chain]])
   ))
+  
+  # Converter para matriz (todas as cadeias)
+  samples_mat <- as.matrix(samples)
+  
+  # === AGORA SIM LIBERAMOS A MEMÓRIA ===
+  rm(samples)
+  gc()
+
   
   # ==========================================================
   # Função de métricas HPD
@@ -621,7 +625,7 @@ run_fixed_w <- function(w_fixed, output_dir) {
 # ---------------------------
 # 5. Execução paralela dos três cenários
 # ---------------------------
-w_values <- c(0.7, 0.9, 0.99)
+w_values <- c(0.7, 0.9)
 n_cores <- min(length(w_values), parallel::detectCores() - 1)
 if(n_cores < 1) n_cores <- 1
 
